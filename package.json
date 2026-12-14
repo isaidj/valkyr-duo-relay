@@ -1,0 +1,17 @@
+{
+  "name": "valkyr-duo-relay",
+  "version": "1.0.0",
+  "description": "Valkyr Duo — Low-latency signaling relay, Cloudflare Realtime TURN broker, and zero-install Web Guest app for Valkyr Play (Mac, PC, Android, iOS).",
+  "type": "module",
+  "private": false,
+  "scripts": {
+    "build": "node scripts/build-worker-assets.mjs",
+    "start": "node server.mjs",
+    "test": "node scripts/build-worker-assets.mjs && node --test tests/duo.test.mjs",
+    "deploy": "node scripts/build-worker-assets.mjs && npx wrangler deploy"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

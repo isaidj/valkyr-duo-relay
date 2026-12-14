@@ -1,0 +1,16 @@
+name = "valkyr-duo-relay"
+main = "src/worker.js"
+compatibility_date = "2025-10-01"
+
+[durable_objects]
+bindings = [
+  { name = "DUO_ROOMS", class_name = "DuoRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DuoRoom"]
+
+# Optional secrets for Colombia CGNAT traversal (Cloudflare Realtime TURN — 1,000 GB/month free tier):
+#   npx wrangler secret put CF_TURN_TOKEN_ID
+#   npx wrangler secret put CF_TURN_API_TOKEN
