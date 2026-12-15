@@ -2018,7 +2018,10 @@ function buildAvatarGrid() {
     face.className = "avatar";
     paintAvatar(face, id);
     b.append(face);
-    b.addEventListener("click", () => chooseAvatar(id));
+    b.addEventListener("click", () => {
+      chooseAvatar(id);
+      closeAvatarDialog();
+    });
     return b;
   }));
 }

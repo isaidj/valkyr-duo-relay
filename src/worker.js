@@ -25,8 +25,12 @@ async function resolveIceServers(env) {
         body: JSON.stringify({ ttl: 86400 }),
       }
     );
+    if (!resp.ok) {
+      console.log(`[turn] credential request failed: HTTP ${resp.status}`);
+    }
     if (resp.ok) {
       const data = await resp.json();
+      console.log("[turn] credentials ok");
       if (Array.isArray(data.iceServers)) {
         return [...data.iceServers, ...servers];
       }
@@ -34,8 +38,9 @@ async function resolveIceServers(env) {
         return [data.iceServers, ...servers];
       }
     }
-  } catch {
+  } catch (err) {
     // Graceful fallback to STUN-only servers
+    console.log(`[turn] credential request error: ${err}`);
   }
   return servers;
 }
