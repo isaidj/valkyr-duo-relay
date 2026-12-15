@@ -35,6 +35,14 @@
         Únete a una partida compartida con el código de sala. No necesitas cuenta de GeForce NOW.
       </p>
 
+      <div id="resumeCard" class="resume-card" hidden>
+        <div class="resume-text">
+          <span class="resume-label">Tu última partida</span>
+          <strong id="resumeTitle"></strong>
+        </div>
+        <button id="resumeBtn" type="button" class="btn-resume">Reconectar</button>
+      </div>
+
       <form id="joinForm" class="join-form" autocomplete="off">
         <label class="field">
           <span>Código de sala</span>
@@ -160,6 +168,23 @@
           </button>
         </div>
       </header>
+
+      <div id="reconnectBanner" class="reconnect-banner" role="status" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="reconnectText">Reconectando…</span>
+        <button id="reconnectCancelBtn" type="button" class="hud-btn">Cancelar</button>
+      </div>
+
+      <div id="leaveConfirm" class="leave-confirm" role="dialog" aria-modal="true" aria-labelledby="leaveTitle" hidden>
+        <div class="leave-card">
+          <h2 id="leaveTitle">¿Salir de la partida?</h2>
+          <p>Podrás volver a entrar con «Reconectar» mientras la sala siga abierta.</p>
+          <div class="leave-actions">
+            <button id="leaveStayBtn" type="button" class="btn-resume">Seguir jugando</button>
+            <button id="leaveGoBtn" type="button" class="btn-leave">Salir</button>
+          </div>
+        </div>
+      </div>
 
       <!-- Mobile / Touch Gamepad Overlay -->
       <div id="touchOverlay" class="touch-overlay" hidden>

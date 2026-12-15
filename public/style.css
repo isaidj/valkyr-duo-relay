@@ -789,3 +789,21 @@ html, body {
   .dpad-up, .dpad-down { left: 31px; }
   .dpad-left, .dpad-right { top: 31px; }
 }
+
+/* ---- Resume last room / reconnect / leave confirmation ---- */
+.resume-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 4px 0 14px; border-radius: 14px; background: rgba(29, 37, 64, 0.9); border: 1px solid var(--border); }
+.resume-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.resume-label { font-size: 12px; color: var(--text-muted); }
+.resume-text strong { font-size: 15px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-resume { padding: 10px 16px; border: none; border-radius: 12px; background: var(--text); color: #0b0e17; font-weight: 800; font-size: 14px; cursor: pointer; }
+.btn-leave { padding: 10px 16px; border: 1px solid rgba(255, 59, 92, 0.5); border-radius: 12px; background: rgba(255, 59, 92, 0.16); color: #ff8aa0; font-weight: 800; font-size: 14px; cursor: pointer; }
+.btn-resume:focus-visible, .btn-leave:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.reconnect-banner { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 16px; border-radius: 999px; background: var(--surface-strong); border: 1px solid var(--border); color: var(--text); font-weight: 700; font-size: 14px; }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #fff; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.leave-confirm { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.6); }
+.leave-card { width: min(400px, 100%); padding: 22px; border-radius: 20px; background: #161b2e; border: 1px solid var(--border); }
+.leave-card h2 { margin: 0 0 8px; font-size: 20px; color: var(--text); }
+.leave-card p { margin: 0 0 18px; color: #b8c0d6; font-size: 14px; line-height: 1.45; }
+.leave-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

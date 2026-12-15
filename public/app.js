@@ -77,6 +77,15 @@ const ui = {
   touchToggleBtn: $("touchToggleBtn"),
   fullscreenBtn: $("fullscreenBtn"),
   leaveBtn: $("leaveBtn"),
+  resumeCard: $("resumeCard"),
+  resumeTitle: $("resumeTitle"),
+  resumeBtn: $("resumeBtn"),
+  reconnectBanner: $("reconnectBanner"),
+  reconnectText: $("reconnectText"),
+  reconnectCancelBtn: $("reconnectCancelBtn"),
+  leaveConfirm: $("leaveConfirm"),
+  leaveStayBtn: $("leaveStayBtn"),
+  leaveGoBtn: $("leaveGoBtn"),
   touchOverlay: $("touchOverlay"),
   leftStickZone: $("leftStickZone"),
   leftStickBase: $("leftStickBase"),
@@ -440,6 +449,10 @@ function handleDuoMessage(msg) {
         state.duo = { ...state.duo, ...msg.state };
       }
       if (state.hostConnected) {
+        if (msg.peerName) state.duo.hostName = msg.peerName;
+        state.wasConnected = true;
+        stopReconnect();
+        saveLastRoom();
         ui.waitingTitle.textContent = `Conectado con ${msg.peerName || "Anfitrión"}`;
         ui.waitingSub.textContent = state.controllerOnly
           ? "Modo Solo Mando listo"
@@ -456,6 +469,9 @@ function handleDuoMessage(msg) {
       if (msg.role === "host") {
         state.hostConnected = true;
         state.duo.hostName = msg.name || state.duo.hostName;
+        state.wasConnected = true;
+        stopReconnect();
+        saveLastRoom();
         ui.waitingTitle.textContent = `${state.duo.hostName} se conectó`;
         ui.waitingSub.textContent = "Recibiendo transmisión...";
         showToast(`${state.duo.hostName} está en línea`);
@@ -840,8 +856,74 @@ function setupKbMouseForwarding() {
   });
 }
 
+/* ==================== LAST ROOM & RECONNECT ==================== */
+// Leaving by accident must be easy to undo: remember the last room for 12 h, ask before leaving and
+// retry on its own for ~30 s when the connection drops without the guest choosing to leave.
+const LAST_ROOM_KEY = "valkyr_duo_last_room";
+const LAST_ROOM_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const RECONNECT_ATTEMPTS = 8;
+const RECONNECT_INTERVAL_MS = 4000;
+
+function loadLastRoom() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LAST_ROOM_KEY) || "null");
+    if (!raw || !raw.code || typeof raw.at !== "number") return null;
+    const age = Date.now() - raw.at;
+    return age >= 0 && age <= LAST_ROOM_MAX_AGE_MS ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastRoom() {
+  try {
+    localStorage.setItem(LAST_ROOM_KEY, JSON.stringify({ code: state.roomCode, host: state.duo.hostName || "", at: Date.now() }));
+  } catch {}
+}
+
+function renderResumeCard() {
+  const last = loadLastRoom();
+  ui.resumeCard.hidden = !last;
+  if (last) ui.resumeTitle.textContent = `Sala de ${last.host || "tu anfitrión"} · ${last.code}`;
+}
+
+function stopReconnect() {
+  clearTimeout(state.reconnectTimer);
+  state.reconnectTimer = null;
+  state.reconnectAttempts = 0;
+  ui.reconnectBanner.hidden = true;
+}
+
+function scheduleReconnect() {
+  if (state.userLeft || !state.wasConnected) return;
+  if (state.reconnectAttempts >= RECONNECT_ATTEMPTS) {
+    stopReconnect();
+    showToast("No se pudo reconectar. Toca «Reconectar» cuando la sala vuelva.");
+    leaveRoom(true);
+    return;
+  }
+  state.reconnectAttempts += 1;
+  ui.reconnectText.textContent = `Reconectando con ${state.duo.hostName || "el anfitrión"}…`;
+  ui.reconnectBanner.hidden = false;
+  clearTimeout(state.reconnectTimer);
+  state.reconnectTimer = setTimeout(() => {
+    cleanupPeer();
+    connectRoom(state.roomCode, state.nickname, state.controllerOnly, true);
+  }, RECONNECT_INTERVAL_MS);
+}
+
+function askLeave() {
+  ui.leaveConfirm.hidden = false;
+  ui.leaveStayBtn.focus();
+}
+
 /* ==================== SESSION LIFECYCLE ==================== */
-function connectRoom(roomCode, nickname, controllerOnly) {
+function connectRoom(roomCode, nickname, controllerOnly, isRetry = false) {
+  if (!isRetry) {
+    state.userLeft = false;
+    state.wasConnected = false;
+    stopReconnect();
+  }
   state.roomCode = roomCode;
   state.nickname = nickname || "Invitada";
   state.controllerOnly = controllerOnly;
@@ -884,7 +966,11 @@ function connectRoom(roomCode, nickname, controllerOnly) {
 
   ws.onclose = () => {
     if (state.ws === ws) {
-      showToast("Conexión cerrada");
+      if (!state.userLeft && state.wasConnected) {
+        scheduleReconnect();
+      } else {
+        showToast("Conexión cerrada");
+      }
     }
   };
 
@@ -901,7 +987,10 @@ function connectRoom(roomCode, nickname, controllerOnly) {
   state.gamepadTimer = setInterval(pollGamepadTick, 8); // ~120Hz polling
 }
 
-function leaveRoom() {
+function leaveRoom(keepReconnectState = false) {
+  state.userLeft = true;
+  if (!keepReconnectState) stopReconnect();
+  ui.leaveConfirm.hidden = true;
   sendNeutralGamepadNow();
   clearInterval(state.pingTimer);
   clearInterval(state.gamepadTimer);
@@ -916,6 +1005,7 @@ function leaveRoom() {
   }
   ui.sessionScreen.hidden = true;
   ui.joinScreen.hidden = false;
+  renderResumeCard();
 }
 
 /* ==================== UI EVENTS ==================== */
@@ -1028,7 +1118,23 @@ ui.fullscreenBtn.addEventListener("click", () => {
   }
 });
 
-ui.leaveBtn.addEventListener("click", leaveRoom);
+ui.leaveBtn.addEventListener("click", askLeave);
+ui.leaveStayBtn.addEventListener("click", () => { ui.leaveConfirm.hidden = true; });
+ui.leaveGoBtn.addEventListener("click", () => leaveRoom());
+ui.leaveConfirm.addEventListener("keydown", (e) => { if (e.key === "Escape") ui.leaveConfirm.hidden = true; });
+ui.reconnectCancelBtn.addEventListener("click", () => leaveRoom());
+ui.resumeBtn.addEventListener("click", () => {
+  const last = loadLastRoom();
+  if (!last) return renderResumeCard();
+  connectRoom(last.code, ui.nicknameInput.value.trim() || state.nickname, state.controllerOnly);
+});
+// Closing or reloading the tab mid-game asks first (the browser shows its own prompt).
+window.addEventListener("beforeunload", (e) => {
+  if (!ui.sessionScreen.hidden && !state.userLeft) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
 
 /* ==================== BOOTSTRAP ==================== */
 function updateAndroidAppDeepLink() {
@@ -1062,6 +1168,7 @@ function init() {
   }
   updateAndroidAppDeepLink();
   ui.roomCodeInput.addEventListener("input", updateAndroidAppDeepLink);
+  renderResumeCard();
 }
 
 init();
