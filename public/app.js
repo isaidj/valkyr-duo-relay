@@ -367,7 +367,28 @@ function ensurePeerConnection() {
     sendSignal({ type: "keyframe_request" });
   };
 
+  // Connection report for the relay logs (never relayed to the other peer).
+  const reportDiag = async (event) => {
+    try {
+      const stats = await pc.getStats();
+      const byId = new Map();
+      stats.forEach((r) => byId.set(r.id, r));
+      const cand = (id) => { const c = byId.get(id); return c ? `${c.candidateType}/${c.protocol}${c.relayProtocol ? "-" + c.relayProtocol : ""}` : "?"; };
+      const count = (type) => { const out = {}; stats.forEach((r) => { if (r.type === type) out[r.candidateType] = (out[r.candidateType] || 0) + 1; }); return JSON.stringify(out); };
+      const pairs = [];
+      stats.forEach((r) => {
+        if (r.type === "candidate-pair") pairs.push(`${cand(r.localCandidateId)}->${cand(r.remoteCandidateId)} ${r.state} nom=${r.nominated} req=${r.requestsSent} resp=${r.responsesReceived} rx=${r.bytesReceived} tx=${r.bytesSent}`);
+      });
+      let videoIn = "";
+      stats.forEach((r) => { if (r.type === "inbound-rtp" && r.kind === "video") videoIn = `recv=${r.framesReceived} dec=${r.framesDecoded} drop=${r.framesDropped} bytes=${r.bytesReceived} impl=${r.decoderImplementation || ""} pli=${r.pliCount}`; });
+      sendSignal({ type: "duo_diag", role: "guest-web", event, ice: pc.iceConnectionState, conn: pc.connectionState, local: count("local-candidate"), remote: count("remote-candidate"), pairs: pairs.slice(0, 10), videoIn });
+    } catch {}
+  };
+  setTimeout(() => { if (state.pc === pc && !(document.getElementById("streamVideo")?.videoWidth > 0)) reportDiag("no_video_12s"); }, 12000);
+  setTimeout(() => { if (state.pc === pc && !(document.getElementById("streamVideo")?.videoWidth > 0)) reportDiag("no_video_30s"); }, 30000);
+
   pc.onconnectionstatechange = () => {
+    if (["connected", "failed", "disconnected"].includes(pc.connectionState)) reportDiag(`conn_${pc.connectionState}`);
     if (pc.connectionState === "connected") {
       ui.transportText.textContent = state.dc?.readyState === "open" ? "P2P" : "WebRTC";
     } else if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {

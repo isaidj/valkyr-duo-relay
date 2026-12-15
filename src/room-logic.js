@@ -82,6 +82,12 @@ export class DuoRoomCore {
       return;
     }
 
+    if (msg.type === "duo_diag") {
+      // Connection diagnostics from the apps (ICE states, candidate pairs). Logged, never relayed.
+      console.log(`[diag] ${this.roomCode} ${role} ${JSON.stringify(msg).slice(0, 4000)}`);
+      return;
+    }
+
     if (!RELAYABLE_TYPES.has(msg.type)) {
       this._send(conn, { type: "error", code: "unknown_type", message: `Unsupported type: ${msg.type}` });
       return;
@@ -179,6 +185,7 @@ export class DuoRoomCore {
     const otherRole = role === "host" ? "guest" : "host";
     const other = this.peers[otherRole];
     const iceServers = await this.getIceServers();
+    console.log(`[room] ${this.roomCode} hello ${role} platform=${String(msg.platform || "").slice(0, 20)} peer=${Boolean(other)} turn=${iceServers.some((x) => [].concat(x.urls).some((u) => String(u).startsWith("turn")))}`);
 
     this._send(conn, {
       type: "room_ready",
