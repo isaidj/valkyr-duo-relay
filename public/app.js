@@ -942,7 +942,7 @@ ui.requestControlBtn.addEventListener("click", () => {
   setTimeout(() => {
     if (state.pendingRequest) {
       state.pendingRequest = false;
-      ui.requestControlBtn.textContent = "✋ Pedir mando";
+      ui.requestControlBtn.textContent = "Pedir mando";
       ui.requestControlBtn.disabled = false;
     }
   }, 8000);
@@ -952,7 +952,7 @@ ui.panicBtn.addEventListener("click", () => {
   sendNeutralGamepadNow();
   sendControl({ type: "panic_handoff", reason: "salvame" });
   if (navigator.vibrate) navigator.vibrate([50, 30, 80]);
-  showTurnBanner(`🆘 ¡Sálvame! Control devuelto a ${state.duo.hostName}`, "#FF3B5C");
+  showTurnBanner(`¡Sálvame! Control devuelto a ${state.duo.hostName}`, "#FF3B5C");
 });
 
 ui.laserToggleBtn.addEventListener("click", () => {
@@ -960,7 +960,7 @@ ui.laserToggleBtn.addEventListener("click", () => {
   ui.laserToggleBtn.classList.toggle("active", state.laserMode);
   ui.videoStage.classList.toggle("laser-active", state.laserMode);
   if (state.laserMode) {
-    showToast("👆 Modo Láser activo: toca el video para señalar");
+    showToast("Modo Láser activo: toca el video para señalar");
   }
 });
 
@@ -1001,6 +1001,19 @@ ui.fullscreenBtn.addEventListener("click", () => {
 ui.leaveBtn.addEventListener("click", leaveRoom);
 
 /* ==================== BOOTSTRAP ==================== */
+function updateAndroidAppDeepLink() {
+  const link = $("openAndroidAppLink");
+  if (!link) return;
+  const isAndroid = /Android/i.test(navigator.userAgent || "");
+  const code = (ui.roomCodeInput.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (isAndroid && code.length >= 4 && window.location.origin.startsWith("http")) {
+    link.href = `valkyrplay://duo/${encodeURIComponent(code)}?relay=${encodeURIComponent(window.location.origin)}`;
+    link.hidden = false;
+  } else {
+    link.hidden = true;
+  }
+}
+
 function init() {
   setupTouchControls();
   setupKbMouseForwarding();
@@ -1017,6 +1030,8 @@ function init() {
   if (initialCode) {
     ui.roomCodeInput.value = initialCode;
   }
+  updateAndroidAppDeepLink();
+  ui.roomCodeInput.addEventListener("input", updateAndroidAppDeepLink);
 }
 
 init();

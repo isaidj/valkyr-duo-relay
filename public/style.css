@@ -169,6 +169,61 @@ html, body {
   gap: 2px;
 }
 
+.options-accordion {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+}
+
+.options-accordion summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.options-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.options-accordion summary::after {
+  content: "▾";
+  font-size: 13px;
+}
+
+.options-accordion[open] summary::after {
+  content: "▴";
+}
+
+.options-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.app-open-link {
+  display: block;
+  text-align: center;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.app-open-link:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
 .toggle-copy strong {
   font-size: 14px;
 }
