@@ -3,6 +3,7 @@ import {
   PROTOCOL_VERSION,
   RELAYABLE_TYPES,
   createDefaultDuoState,
+  sanitizeAvatarId,
   sanitizeDisplayName,
   sanitizeLaserPing,
 } from "./protocol.js";
@@ -142,6 +143,7 @@ export class DuoRoomCore {
 
     const name = sanitizeDisplayName(msg.name, role === "host" ? "Anfitrión" : "Invitado");
     const platform = sanitizeDisplayName(msg.platform, "unknown");
+    const avatar = sanitizeAvatarId(msg.avatar);
     const gameTitle = sanitizeDisplayName(msg.game, "");
 
     // Replace stale connection with the same role cleanly
@@ -158,6 +160,7 @@ export class DuoRoomCore {
     conn.role = role;
     conn.name = name;
     conn.platform = platform;
+    conn.avatar = avatar;
     this.peers[role] = conn;
 
     if (role === "host") {
@@ -186,6 +189,7 @@ export class DuoRoomCore {
       peerConnected: Boolean(other),
       peerName: other?.name ?? "",
       peerPlatform: other?.platform ?? "",
+      peerAvatar: other?.avatar ?? "",
       state: this.latestState,
     });
 
@@ -195,6 +199,7 @@ export class DuoRoomCore {
         role,
         name,
         platform,
+        avatar,
       });
       if (role === "guest") {
         // Send cached authoritative state immediately to newly joined Guest

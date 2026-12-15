@@ -1,6 +1,6 @@
 import { DEFAULT_ICE_SERVERS, normalizeRoomCode } from "./protocol.js";
 import { DuoRoomCore } from "./room-logic.js";
-import { APP_JS, INDEX_HTML, STYLE_CSS } from "./web-bundle.js";
+import { APP_JS, AVATARS_JS, INDEX_HTML, STYLE_CSS } from "./web-bundle.js";
 
 /**
  * Fetch ephemeral Cloudflare Realtime TURN credentials (1,000 GB/month free tier)
@@ -143,6 +143,12 @@ export default {
     if (pathname === "/style.css") {
       return new Response(STYLE_CSS, {
         headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=300" },
+      });
+    }
+
+    if (pathname === "/avatars.js") {
+      return new Response(AVATARS_JS, {
+        headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=86400" },
       });
     }
 

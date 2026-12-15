@@ -84,6 +84,11 @@ export function generateRoomCode(randomBytesFn) {
   return out;
 }
 
+/** Avatar ids name pictures bundled in every app (e.g. "cat-1"); never URLs or markup. */
+export function sanitizeAvatarId(value) {
+  return typeof value === "string" && /^[a-z0-9-]{1,32}$/.test(value) ? value : "";
+}
+
 export function sanitizeDisplayName(name, fallback) {
   if (typeof name !== "string") return fallback;
   const trimmed = name.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 28);

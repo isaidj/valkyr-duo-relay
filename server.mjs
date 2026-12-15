@@ -233,6 +233,12 @@ export function createValkyrDuoServer(options = {}) {
       return;
     }
 
+    if (pathname === "/avatars.js") {
+      res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+      res.end(fs.readFileSync(path.join(publicDir, "avatars.js"), "utf8"));
+      return;
+    }
+
     if (pathname === "/app.js") {
       res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
       res.end(fs.readFileSync(path.join(publicDir, "app.js"), "utf8"));

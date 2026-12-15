@@ -197,3 +197,22 @@ test("Standalone Node server relays real WebSocket Host <-> Guest traffic and se
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("hello avatar ids are forwarded to the peer and anything else is dropped", async () => {
+  const room = new DuoRoomCore("AVATAR");
+  const hostMsgs = [];
+  const guestMsgs = [];
+  const host = { send: (s) => hostMsgs.push(JSON.parse(s)) };
+  const guest = { send: (s) => guestMsgs.push(JSON.parse(s)) };
+  await room.handleMessage(host, JSON.stringify({ type: "hello", role: "host", name: "Isai", avatar: "viking-2" }));
+  await room.handleMessage(guest, JSON.stringify({ type: "hello", role: "guest", name: "Ana", avatar: "cat-1" }));
+  assert.equal(hostMsgs[1].type, "peer_joined");
+  assert.equal(hostMsgs[1].avatar, "cat-1");
+  assert.equal(guestMsgs[0].peerAvatar, "viking-2");
+
+  const room2 = new DuoRoomCore("AVATR2");
+  const h2 = [];
+  await room2.handleMessage({ send: (s) => h2.push(JSON.parse(s)) }, JSON.stringify({ type: "hello", role: "host", name: "H" }));
+  await room2.handleMessage({ send: () => {} }, JSON.stringify({ type: "hello", role: "guest", name: "G", avatar: "<img src=x>" }));
+  assert.equal(h2[1].avatar, "", "only short lowercase ids are accepted");
+});

@@ -77,6 +77,12 @@ const ui = {
   touchToggleBtn: $("touchToggleBtn"),
   fullscreenBtn: $("fullscreenBtn"),
   leaveBtn: $("leaveBtn"),
+  avatarBtn: $("avatarBtn"),
+  hostAvatar: $("hostAvatar"),
+  avatarPreview: $("avatarPreview"),
+  avatarDialog: $("avatarDialog"),
+  avatarGrid: $("avatarGrid"),
+  avatarDoneBtn: $("avatarDoneBtn"),
   resumeCard: $("resumeCard"),
   resumeTitle: $("resumeTitle"),
   resumeBtn: $("resumeBtn"),
@@ -450,6 +456,7 @@ function handleDuoMessage(msg) {
       }
       if (state.hostConnected) {
         if (msg.peerName) state.duo.hostName = msg.peerName;
+        showHostAvatar(msg.peerAvatar);
         state.wasConnected = true;
         stopReconnect();
         saveLastRoom();
@@ -469,6 +476,7 @@ function handleDuoMessage(msg) {
       if (msg.role === "host") {
         state.hostConnected = true;
         state.duo.hostName = msg.name || state.duo.hostName;
+        showHostAvatar(msg.avatar);
         state.wasConnected = true;
         stopReconnect();
         saveLastRoom();
@@ -856,6 +864,82 @@ function setupKbMouseForwarding() {
   });
 }
 
+/* ==================== PROFILE: NAME + AVATAR ==================== */
+// The avatar atlas ships with every client (public/avatars.js); peers exchange only the id.
+const AVATARS = globalThis.VALKYR_AVATARS || null;
+const AVATAR_KEY = "valkyr_duo_avatar";
+
+function paintAvatar(el, id) {
+  if (!el) return;
+  const idx = AVATARS ? AVATARS.ids.indexOf(id) : -1;
+  if (idx < 0) {
+    el.style.backgroundImage = "";
+    return;
+  }
+  const cols = AVATARS.cols;
+  const rows = Math.ceil(AVATARS.ids.length / cols);
+  el.style.backgroundImage = `url("${AVATARS.atlas}")`;
+  el.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+  el.style.backgroundPosition = `${(idx % cols) / Math.max(1, cols - 1) * 100}% ${Math.floor(idx / cols) / Math.max(1, rows - 1) * 100}%`;
+}
+
+function loadAvatar() {
+  let id = "";
+  try { id = localStorage.getItem(AVATAR_KEY) || ""; } catch {}
+  if (AVATARS && !AVATARS.ids.includes(id)) {
+    id = AVATARS.ids[Math.floor(Math.random() * AVATARS.ids.length)];
+    try { localStorage.setItem(AVATAR_KEY, id); } catch {}
+  }
+  return id;
+}
+
+function chooseAvatar(id) {
+  state.avatar = id;
+  try { localStorage.setItem(AVATAR_KEY, id); } catch {}
+  paintAvatar(ui.avatarPreview, id);
+  for (const b of ui.avatarGrid.querySelectorAll(".avatar-option")) b.setAttribute("aria-selected", String(b.dataset.id === id));
+}
+
+function buildAvatarGrid() {
+  if (!AVATARS) {
+    ui.avatarBtn.hidden = true;
+    return;
+  }
+  ui.avatarGrid.replaceChildren(...AVATARS.ids.map((id) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "avatar-option";
+    b.dataset.id = id;
+    b.setAttribute("role", "option");
+    b.setAttribute("aria-label", id.replace(/-(\d+)$/, " $1"));
+    const face = document.createElement("span");
+    face.className = "avatar";
+    paintAvatar(face, id);
+    b.append(face);
+    b.addEventListener("click", () => {
+      chooseAvatar(id);
+      closeAvatarDialog();
+    });
+    return b;
+  }));
+}
+
+function showHostAvatar(id) {
+  const known = Boolean(id && AVATARS && AVATARS.ids.includes(id));
+  ui.hostAvatar.hidden = !known;
+  if (known) paintAvatar(ui.hostAvatar, id);
+}
+
+function openAvatarDialog() {
+  ui.avatarDialog.hidden = false;
+  (ui.avatarGrid.querySelector('[aria-selected="true"]') || ui.avatarGrid.firstElementChild)?.focus();
+}
+
+function closeAvatarDialog() {
+  ui.avatarDialog.hidden = true;
+  ui.avatarBtn.focus();
+}
+
 /* ==================== LAST ROOM & RECONNECT ==================== */
 // Leaving by accident must be easy to undo: remember the last room for 12 h, ask before leaving and
 // retry on its own for ~30 s when the connection drops without the guest choosing to leave.
@@ -954,6 +1038,7 @@ function connectRoom(roomCode, nickname, controllerOnly, isRetry = false) {
       type: "hello",
       role: "guest",
       name: state.nickname,
+      avatar: state.avatar || "",
       platform: isTouchDevice() ? "web-mobile" : "web-desktop",
     }));
   };
@@ -1039,8 +1124,15 @@ ui.joinForm.addEventListener("submit", (e) => {
     ui.joinError.hidden = false;
     return;
   }
+  const name = ui.nicknameInput.value.trim();
+  if (!name) {
+    ui.joinError.textContent = "Escribe tu nombre para que tu pareja sepa quién eres.";
+    ui.joinError.hidden = false;
+    ui.nicknameInput.focus();
+    return;
+  }
   ui.joinError.hidden = true;
-  connectRoom(code, ui.nicknameInput.value.trim(), ui.controllerOnlyInput.checked);
+  connectRoom(code, name, ui.controllerOnlyInput.checked);
 });
 
 ui.unmuteBtn.addEventListener("click", async () => {
@@ -1169,6 +1261,12 @@ function init() {
   updateAndroidAppDeepLink();
   ui.roomCodeInput.addEventListener("input", updateAndroidAppDeepLink);
   renderResumeCard();
+  buildAvatarGrid();
+  chooseAvatar(loadAvatar());
+  ui.avatarBtn.addEventListener("click", openAvatarDialog);
+  ui.avatarDoneBtn.addEventListener("click", closeAvatarDialog);
+  ui.avatarDialog.addEventListener("click", (e) => { if (e.target === ui.avatarDialog) closeAvatarDialog(); });
+  ui.avatarDialog.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAvatarDialog(); });
 }
 
 init();

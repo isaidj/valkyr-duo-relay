@@ -44,6 +44,17 @@
       </div>
 
       <form id="joinForm" class="join-form" autocomplete="off">
+        <div class="profile-row">
+          <button id="avatarBtn" type="button" class="avatar-btn" aria-label="Elegir tu foto de perfil">
+            <span id="avatarPreview" class="avatar" aria-hidden="true"></span>
+            <span class="avatar-edit" aria-hidden="true">Cambiar</span>
+          </button>
+          <label class="field profile-name">
+            <span>Tu nombre</span>
+            <input id="nicknameInput" type="text" maxlength="24" placeholder="¿Cómo te llamas?" autocomplete="nickname" required />
+          </label>
+        </div>
+
         <label class="field">
           <span>Código de sala</span>
           <input
@@ -67,15 +78,7 @@
         <details class="options-accordion">
           <summary>Opciones</summary>
           <div class="options-body">
-            <label class="field">
-              <span>Tu nombre</span>
-              <input
-                id="nicknameInput"
-                type="text"
-                maxlength="24"
-                placeholder="Invitado"
-              />
-            </label>
+
 
             <label class="toggle-row">
               <input id="controllerOnlyInput" type="checkbox" />
@@ -113,6 +116,7 @@
       <!-- Waiting for Host Video Placeholder -->
       <div id="waitingOverlay" class="waiting-overlay">
         <div class="spinner"></div>
+        <span id="hostAvatar" class="avatar host-avatar" aria-hidden="true" hidden></span>
         <h3 id="waitingTitle">Conectando con la sala...</h3>
         <p id="waitingSub">Esperando al anfitrión en Valkyr Play</p>
       </div>
@@ -248,6 +252,17 @@
     </div>
   </section>
 
+  <div id="avatarDialog" class="avatar-dialog" role="dialog" aria-modal="true" aria-labelledby="avatarDialogTitle" hidden>
+    <div class="avatar-sheet">
+      <div class="avatar-sheet-head">
+        <h2 id="avatarDialogTitle">Elige tu foto</h2>
+        <button id="avatarDoneBtn" type="button" class="btn-resume">Listo</button>
+      </div>
+      <div id="avatarGrid" class="avatar-grid" role="listbox" aria-label="Fotos de perfil"></div>
+    </div>
+  </div>
+
+  <script src="/avatars.js"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
